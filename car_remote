@@ -1,0 +1,90 @@
+#include <BleKeyboard.h>
+
+BleKeyboard bleKeyboard;
+const int analogPin = 34;  // ADC pin connected to SWC resistor network
+
+void setup() {
+  Serial.begin(115200);
+  bleKeyboard.begin();
+  Serial.println("BLE Keyboard starting...");
+  Serial.println("Type commands like: 1, 2, play, vol+, vol-, next, prev");
+}
+
+void loop() {
+  // --- BLE Keyboard must be connected ---
+  if (bleKeyboard.isConnected()) {
+
+    // Check serial input
+    if (Serial.available()) {
+      String input = Serial.readStringUntil('\n');
+      input.trim();
+      input.toLowerCase();
+
+      if (input == "1" || input == "pageup") {
+        bleKeyboard.write(KEY_PAGE_UP);
+        Serial.println(">> Sent: PAGE UP");
+
+      } else if (input == "2" || input == "pagedown") {
+        bleKeyboard.write(KEY_PAGE_DOWN);
+        Serial.println(">> Sent: PAGE DOWN");
+
+      } else if (input == "next") {
+        bleKeyboard.write(KEY_MEDIA_NEXT_TRACK);
+        Serial.println(">> Sent: NEXT TRACK");
+
+      } else if (input == "prev" || input == "previous") {
+        bleKeyboard.write(KEY_MEDIA_PREVIOUS_TRACK);
+        Serial.println(">> Sent: PREVIOUS TRACK");
+
+      } else if (input == "play" || input == "pause") {
+        bleKeyboard.write(KEY_MEDIA_PLAY_PAUSE);
+        Serial.println(">> Sent: PLAY/PAUSE");
+
+      } else if (input == "vol+" || input == "up") {
+        bleKeyboard.write(KEY_MEDIA_VOLUME_UP);
+        Serial.println(">> Sent: VOLUME UP");
+
+      } else if (input == "vol-" || input == "down") {
+        bleKeyboard.write(KEY_MEDIA_VOLUME_DOWN);
+        Serial.println(">> Sent: VOLUME DOWN");
+
+      } else {
+        Serial.println(">> Unknown input");
+      }
+    }
+
+    // Read analog voltage for SWC buttons
+    float voltage = analogRead(analogPin) * (3.3 / 4095.0); // ESP32 ADC
+    Serial.print("SWC Voltage: ");
+    Serial.println(voltage);
+
+    if (voltage > 0.80 && voltage < 1.20) {
+      bleKeyboard.write(KEY_PAGE_UP);
+      Serial.println("SWC: PAGE UP");
+
+    } else if (voltage > 2.50 && voltage < 2.75) {
+      bleKeyboard.write(KEY_MEDIA_NEXT_TRACK);
+      Serial.println("SWC: NEXT TRACK");
+
+    } else if (voltage >= 0.00 && voltage < 0.10) {
+      bleKeyboard.write(KEY_MEDIA_PREVIOUS_TRACK);
+      Serial.println("SWC: PREVIOUS TRACK");
+
+    } else if (voltage > 2.30 && voltage < 2.45) {
+      bleKeyboard.write(KEY_MEDIA_PLAY_PAUSE);
+      Serial.println("SWC: PLAY/PAUSE");
+
+    } else if (voltage > 2.80 && voltage < 2.99) {
+      bleKeyboard.write(KEY_MEDIA_VOLUME_UP);
+      Serial.println("SWC: VOLUME UP");
+
+    } else if (voltage > 1.90 && voltage < 2.25) {
+      bleKeyboard.write(KEY_PAGE_DOWN);
+      Serial.println("SWC: PAGE DOWN");
+    }
+
+    delay(500);  // Prevent button spam
+  }
+
+  delay(100);  // General loop delay
+}
